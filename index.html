@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>預言靈籤 - 隨機選號</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&family=Zhi+Mang+Xing&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Serif TC', serif;
+            overflow: hidden;
+            background-color: #2c1e14;
+        }
+
+        /* 數字字體 */
+        .magic-text {
+            font-family: 'Zhi Mang Xing', cursive;
+            text-shadow: 0 0 20px #fcd34d, 0 0 40px #fbbf24, 0 0 60px #d97706;
+        }
+
+        /* 歷史紀錄球體 */
+        .history-token {
+            font-family: 'Zhi Mang Xing', cursive;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0.6));
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+            backdrop-filter: blur(2px);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* 1. 香爐劇烈震動 (集氣時) */
+        @keyframes violent-shake {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            25% { transform: translate(-52%, -51%) rotate(-5deg); }
+            50% { transform: translate(-48%, -49%) rotate(5deg); }
+            75% { transform: translate(-51%, -50%) rotate(-5deg); }
+            100% { transform: translate(-50%, -50%) rotate(0deg); }
+        }
+        .charging-shake {
+            animation: violent-shake 0.1s infinite;
+        }
+
+        /* 2. 集氣光球動畫 */
+        @keyframes gather-energy {
+            0% { transform: scale(0.5); opacity: 0; filter: blur(20px); }
+            50% { opacity: 1; filter: blur(5px); box-shadow: 0 0 50px #fbbf24; }
+            100% { transform: scale(1.5); opacity: 0; filter: blur(0px); }
+        }
+        .gathering-orb {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #fffeb8, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: gather-energy 1s ease-in-out infinite;
+        }
+
+        /* 3. 數字爆發登場 */
+        @keyframes explosive-reveal {
+            0% {
+                opacity: 0;
+                transform: scale(0.1) rotate(-180deg);
+                filter: blur(20px) brightness(5);
+            }
+            60% {
+                opacity: 1;
+                transform: scale(1.5) rotate(0deg);
+                filter: blur(0px) brightness(2);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotate(0deg);
+                filter: blur(0px) brightness(1);
+            }
+        }
+        .number-explode {
+            animation: explosive-reveal 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 點擊波紋 */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 215, 0, 0.6);
+            transform: scale(0);
+            animation: ripple-anim 0.6s linear;
+            pointer-events: none;
+        }
+        @keyframes ripple-anim {
+            to { transform: scale(4); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="w-full h-[100dvh] relative overflow-hidden bg-[#1a110d]">
+
+    <!-- 背景層 -->
+    <div class="absolute inset-0 z-0">
+        <img src="bb.jpg" 
+             onerror="this.src='https://images.unsplash.com/photo-1519074069444-1ba4fff66d16?q=80&w=2574&auto=format&fit=crop'; this.style.opacity='0.5';"
+             class="w-full h-full object-cover object-center" 
+             alt="背景">
+        <div class="absolute inset-0 bg-black/20 pointer-events-none"></div>
+    </div>
+
+    <!-- UI 層 -->
+    <div class="absolute inset-0 z-10 w-full h-full max-w-lg mx-auto">
+        
+        <!-- 1. 顯示結果區 (卷軸下方) -->
+        <!-- 數字變大 text-[10rem] -->
+        <div class="absolute top-[28%] left-1/2 -translate-x-1/2 w-full flex justify-center items-center pointer-events-none z-30">
+            <!-- 集氣時的光球容器 -->
+            <div id="energy-container" class="absolute inset-0 flex justify-center items-center"></div>
+            
+            <div id="current-number" class="text-[10rem] leading-none text-[#fffeb8] font-bold opacity-0 magic-text drop-shadow-[0_0_15px_rgba(255,215,0,0.8)]">
+                <!-- 號碼顯示於此 -->
+            </div>
+        </div>
+
+        <!-- 2. 香爐按鈕區 (畫面中央) -->
+        <button id="cauldron-btn" onclick="drawNumber(event)" 
+            class="absolute top-[55%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-40 
+                   rounded-full cursor-pointer focus:outline-none z-20 group">
+            
+            <div class="absolute inset-0 bg-yellow-500/10 rounded-full blur-xl group-hover:bg-yellow-500/20 transition-all duration-500"></div>
+            
+            <span id="hint-text" class="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap text-yellow-100/90 text-lg tracking-[0.2em] animate-pulse font-serif font-bold text-shadow shadow-black">
+                點擊香爐求籤
+            </span>
+        </button>
+
+        <!-- 3. 歷史紀錄區 (桌子下方) -->
+        <div class="absolute bottom-0 left-0 w-full h-[30%] p-4 pb-8 overflow-hidden z-20">
+            <div class="w-full h-full flex flex-col justify-end">
+                <div class="text-center text-yellow-500/50 text-xs mb-2 tracking-[0.5em]">已出籤號</div>
+                <div id="history-container" class="w-full flex flex-row-reverse flex-wrap content-start gap-2 justify-center overflow-y-auto max-h-full pr-2">
+                    <!-- 號碼球 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 重置按鈕 -->
+        <button onclick="resetGame()" class="absolute top-4 right-4 text-white/40 hover:text-white border border-white/20 px-3 py-1 rounded text-xs z-30 bg-black/20 backdrop-blur-sm">
+            重新開始
+        </button>
+    </div>
+
+    <script>
+        const TOTAL_NUMBERS = 24;
+        let availableNumbers = [];
+        let isAnimating = false;
+
+        function init() {
+            availableNumbers = Array.from({length: TOTAL_NUMBERS}, (_, i) => i + 1);
+            const container = document.getElementById('history-container');
+            const display = document.getElementById('current-number');
+            const hint = document.getElementById('hint-text');
+            
+            container.innerHTML = '';
+            display.innerText = '';
+            display.style.opacity = '0';
+            display.classList.remove('number-explode');
+            
+            if(hint) {
+                hint.style.display = 'block';
+                hint.innerText = "點擊香爐求籤";
+            }
+            isAnimating = false;
+        }
+
+        function drawNumber(e) {
+            if (isAnimating) return;
+            
+            const btn = document.getElementById('cauldron-btn');
+            const display = document.getElementById('current-number');
+            const hint = document.getElementById('hint-text');
+            const energyContainer = document.getElementById('energy-container');
+
+            if (availableNumbers.length === 0) {
+                alert("24支靈籤已全數抽出！");
+                return;
+            }
+
+            // 開始動畫流程
+            isAnimating = true;
+
+            // 1. 隱藏上一個數字 & 更改提示
+            display.style.opacity = '0';
+            display.classList.remove('number-explode');
+            if(hint) {
+                hint.style.display = 'block';
+                hint.innerText = "祈禱中...";
+                hint.classList.remove('animate-pulse'); // 停止緩慢閃爍
+                // 這裡可以加一個快速閃爍的 class，為了簡單我們保持這樣
+            }
+
+            // 2. 香爐開始劇烈震動 (持續3秒)
+            btn.classList.add('charging-shake');
+            createRipple(e, btn); // 點擊瞬間波紋
+
+            // 3. 產生集氣光球特效
+            const orb = document.createElement('div');
+            orb.className = 'gathering-orb';
+            energyContainer.appendChild(orb);
+
+            // 4. 計算數字 (預先計算)
+            const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+            const num = availableNumbers[randomIndex];
+            availableNumbers.splice(randomIndex, 1);
+
+            // 5. 等待 3 秒 (3000ms)
+            setTimeout(() => {
+                // --- 3秒後執行的動作 ---
+                
+                // 停止震動 & 移除光球
+                btn.classList.remove('charging-shake');
+                energyContainer.innerHTML = ''; // 清除光球
+                
+                if(hint) hint.style.display = 'none'; // 隱藏提示
+
+                // 顯示數字 (爆發效果)
+                display.innerText = num;
+                display.classList.add('number-explode');
+
+                // 加入歷史紀錄 (再稍等 0.5 秒讓數字看清楚)
+                setTimeout(() => {
+                    addToHistory(num);
+                    isAnimating = false;
+                    // 如果還有剩餘號碼，恢復提示
+                    if (availableNumbers.length > 0 && hint) {
+                         hint.innerText = "點擊香爐求籤";
+                         // hint.style.display = 'block'; // 可選：是否要自動顯示提示，通常讓使用者看清楚數字比較好，這裡先不自動顯示
+                    }
+                }, 500);
+
+            }, 3000); // 這裡設定延遲時間 3000 毫秒 = 3 秒
+        }
+
+        function addToHistory(num) {
+            const container = document.getElementById('history-container');
+            const div = document.createElement('div');
+            div.className = 'history-token w-12 h-12 rounded-full flex justify-center items-center text-yellow-100 text-2xl font-bold opacity-0 scale-0 shrink-0 border-2 border-yellow-500/50';
+            div.innerText = num;
+            
+            // Flex-row-reverse: 新增到最後面 (appendChild)，視覺上會在最左邊(如果同一行)
+            container.appendChild(div);
+
+            requestAnimationFrame(() => {
+                div.classList.remove('opacity-0', 'scale-0');
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function createRipple(event, parent) {
+            const circle = document.createElement("span");
+            const diameter = Math.max(parent.clientWidth, parent.clientHeight);
+            const radius = diameter / 2;
+            const rect = parent.getBoundingClientRect();
+            const clientX = event.clientX || (rect.left + rect.width/2);
+            const clientY = event.clientY || (rect.top + rect.height/2);
+
+            circle.style.width = circle.style.height = `${diameter}px`;
+            circle.style.left = `${clientX - rect.left - radius}px`;
+            circle.style.top = `${clientY - rect.top - radius}px`;
+            circle.classList.add("ripple");
+
+            const existingRipple = parent.getElementsByClassName("ripple")[0];
+            if (existingRipple) existingRipple.remove();
+
+            parent.appendChild(circle);
+        }
+
+        function resetGame() {
+            if(confirm('重置將清除所有紀錄，確定嗎？')) {
+                init();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

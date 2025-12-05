@@ -32,7 +32,7 @@
             transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
 
-        /* 1. 香爐劇烈震動 (集氣時) */
+        /* 1. 魔法鍋劇烈震動 (集氣時) */
         @keyframes violent-shake {
             0% { transform: translate(-50%, -50%) rotate(0deg); }
             25% { transform: translate(-52%, -51%) rotate(-5deg); }
@@ -121,7 +121,7 @@
             </div>
         </div>
 
-        <!-- 2. 香爐按鈕區 (畫面中央) -->
+        <!-- 2. 魔法鍋按鈕區 (畫面中央) -->
         <button id="cauldron-btn" onclick="drawNumber(event)" 
             class="absolute top-[55%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-40 
                    rounded-full cursor-pointer focus:outline-none z-20 group">
@@ -129,7 +129,7 @@
             <div class="absolute inset-0 bg-yellow-500/10 rounded-full blur-xl group-hover:bg-yellow-500/20 transition-all duration-500"></div>
             
             <span id="hint-text" class="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap text-yellow-100/90 text-lg tracking-[0.2em] animate-pulse font-serif font-bold text-shadow shadow-black">
-                點擊香爐求籤
+                點擊魔法鍋
             </span>
         </button>
 
@@ -167,7 +167,7 @@
             
             if(hint) {
                 hint.style.display = 'block';
-                hint.innerText = "點擊香爐求籤";
+                hint.innerText = "點擊魔法鍋";
             }
             isAnimating = false;
         }
@@ -193,12 +193,12 @@
             display.classList.remove('number-explode');
             if(hint) {
                 hint.style.display = 'block';
-                hint.innerText = "祈禱中...";
+                hint.innerText = "施法中...";
                 hint.classList.remove('animate-pulse'); // 停止緩慢閃爍
                 // 這裡可以加一個快速閃爍的 class，為了簡單我們保持這樣
             }
 
-            // 2. 香爐開始劇烈震動 (持續3秒)
+            // 2. 魔法鍋開始劇烈震動 (持續3秒)
             btn.classList.add('charging-shake');
             createRipple(e, btn); // 點擊瞬間波紋
 
@@ -232,12 +232,12 @@
                     isAnimating = false;
                     // 如果還有剩餘號碼，恢復提示
                     if (availableNumbers.length > 0 && hint) {
-                         hint.innerText = "點擊香爐求籤";
+                         hint.innerText = "點擊魔法鍋";
                          // hint.style.display = 'block'; // 可選：是否要自動顯示提示，通常讓使用者看清楚數字比較好，這裡先不自動顯示
                     }
                 }, 500);
 
-            }, 3000); // 這裡設定延遲時間 3000 毫秒 = 3 秒
+            }, 1000); // 這裡設定延遲時間 3000 毫秒 = 3 秒
         }
 
         function addToHistory(num) {
